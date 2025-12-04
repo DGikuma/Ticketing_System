@@ -7,7 +7,7 @@ interface TicketCardProps {
   ticket: {
     id: string;
     title: string;
-    status: 'open' | 'pending' | 'resolved' | 'closed';
+    status: 'open' | 'pending' | 'closed';
     createdAt: string;
     priority?: 'low' | 'medium' | 'high';
     user?: string;
@@ -25,11 +25,6 @@ const statusMap = {
     label: 'Pending',
     color: 'bg-yellow-100 text-yellow-700',
     icon: <Clock className="w-4 h-4" />,
-  },
-  resolved: {
-    label: 'Resolved',
-    color: 'bg-blue-100 text-blue-700',
-    icon: <BadgeCheck className="w-4 h-4" />,
   },
   closed: {
     label: 'Closed',

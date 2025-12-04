@@ -224,36 +224,34 @@ export default function ReportsDashboard() {
       )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <div className="relative flex gap-2 bg-neutral-100 dark:bg-neutral-800 p-2 rounded-xl shadow-inner mb-6">
+        <TabsList className="mb-6">
           {TABS.map(({ key, label, icon: Icon, color }) => {
+            const tabGradients: Record<string, string> = {
+              summary: "from-blue-500 via-indigo-500 to-purple-600",
+              dept: "from-emerald-500 via-green-500 to-teal-600",
+              priority: "from-amber-500 via-yellow-500 to-orange-600",
+              agents: "from-purple-500 via-pink-500 to-rose-600",
+            };
+            const gradient = tabGradients[key] || "from-blue-500 to-blue-600";
             const isActive = activeTab === key;
+            
             return (
-              <button
+              <motion.div
                 key={key}
-                onClick={() => setActiveTab(key)}
-                className={`group relative z-10 flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-all duration-300 ${
-                  isActive
-                    ? 'bg-white dark:bg-neutral-900 shadow text-black dark:text-white'
-                    : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-white'
-                }`}
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
               >
-                <Icon
-                  className={`w-5 h-5 transition-colors duration-300 ${
-                    isActive ? color : 'text-gray-400'
-                  }`}
-                />
-                {label}
-                {isActive && (
-                  <motion.div
-                    layoutId="tabHighlight"
-                    className="absolute inset-0 rounded-lg bg-white dark:bg-neutral-900 shadow-md z-[-1]"
-                    transition={{ type: 'spring', stiffness: 350, damping: 30 }}
-                  />
-                )}
-              </button>
+                <TabsTrigger
+                  value={key}
+                  className={isActive ? `bg-gradient-to-r ${gradient} shadow-lg` : ""}
+                >
+                  <Icon className={`w-4 h-4 mr-2 ${isActive ? 'text-white' : color}`} />
+                  {label}
+                </TabsTrigger>
+              </motion.div>
             );
           })}
-        </div>
+        </TabsList>
 
         <AnimatePresence mode="wait">
           {activeTab === 'summary' && !loading && (

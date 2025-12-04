@@ -4,8 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { TicketIcon, EyeIcon, PencilIcon } from 'lucide-react';
-import ViewTicketModal from '@/components/modals/TicketModal';
-import EditTicketModal from '@/components/modals/EditTicketModal';
+import TicketActionModal from '@/components/modals/TicketActionModal';
 import { toast } from 'react-toastify';
 
 type Ticket = {
@@ -23,7 +22,11 @@ type Ticket = {
 const statusColors: Record<string, string> = {
   Open: 'bg-red-100 text-red-700 dark:bg-red-700 dark:text-white',
   'In Progress': 'bg-yellow-100 text-yellow-700 dark:bg-yellow-700 dark:text-white',
-  Resolved: 'bg-green-100 text-green-700 dark:bg-green-700 dark:text-white',
+  Closed: 'bg-green-100 text-green-700 dark:bg-green-700 dark:text-white',
+  open: 'bg-red-100 text-red-700 dark:bg-red-700 dark:text-white',
+  'in-progress': 'bg-yellow-100 text-yellow-700 dark:bg-yellow-700 dark:text-white',
+  'in_progress': 'bg-yellow-100 text-yellow-700 dark:bg-yellow-700 dark:text-white',
+  closed: 'bg-green-100 text-green-700 dark:bg-green-700 dark:text-white',
 };
 
 const SupportTickets: React.FC = () => {
@@ -36,12 +39,10 @@ const SupportTickets: React.FC = () => {
 
   // ✅ Fetch assigned tickets from API
   const fetchTickets = async () => {
+    setLoading(true);
     try {
       const apiUrl = '/api/assigned'; 
-      console.log("⏩ Fetching tickets from backend...", apiUrl);
-
       const token = localStorage.getItem('token');
-      console.log("🔑 Token from localStorage:", token);
 
       if (!token) {
         throw new Error('No authentication token found');
@@ -53,19 +54,37 @@ const SupportTickets: React.FC = () => {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
+        credentials: 'include',
       });
 
-      console.log("📡 Fetch response status:", res.status);
-
-      const data = await res.json();
-      console.log("📥 Backend returned:", data);
-
-      if (!res.ok) {
-        throw new Error(data.message || 'Failed to fetch tickets');
+      if (res.status === 401) {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        window.location.href = '/';
+        return;
       }
 
-      setTickets(data.tickets || []);
-      console.log("✅ Tickets state updated, count:", data.tickets?.length || 0);
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message || data.error || 'Failed to fetch tickets');
+      }
+
+      // Normalize ticket data structure
+      const normalizedTickets = (data.tickets || []).map((ticket: any) => ({
+        id: String(ticket.id),
+        subject: ticket.subject || ticket.title || 'No Subject',
+        status: ticket.status || 'open',
+        createdAt: ticket.createdAt || ticket.created_at || new Date().toISOString(),
+        description: ticket.description || '',
+        priority: ticket.priority || 'medium',
+        assignedTo: ticket.assignedTo || ticket.assigned_to_name || ticket.assigned_to || 'Unassigned',
+        attachments: ticket.attachments || [],
+        comments: ticket.comments || [],
+      }));
+
+      setTickets(normalizedTickets);
+      setError('');
 
     } catch (err: any) {
       console.error("❌ Error in fetchTickets:", err);
@@ -124,32 +143,25 @@ const SupportTickets: React.FC = () => {
                 {ticket.subject}
               </h3>
               <p className="text-sm text-gray-500 dark:text-gray-400">
-                Created: {new Date(ticket.createdAt).toLocaleDateString()}
+                Created: {new Date(ticket.createdAt || ticket.created_at || Date.now()).toLocaleDateString()}
               </p>
               <Badge className={`mt-2 ${statusColors[ticket.status] || ''}`}>
-                {ticket.status}
+                {ticket.status === 'open' ? 'Open' :
+                 ticket.status === 'in_progress' || ticket.status === 'in-progress' ? 'In Progress' :
+                 ticket.status === 'closed' ? 'Closed' :
+                 ticket.status}
               </Badge>
             </div>
             <div className="flex gap-2 mt-4 sm:mt-0">
               <Button
-                className="bg-blue-500 hover:bg-blue-600 text-white"
+                className="bg-blue-600 hover:bg-blue-700 text-white"
                 onClick={() => {
                   setSelectedTicket(ticket);
                   setEditMode(false);
                 }}
               >
-                <EyeIcon className="w-4 h-4 mr-1" />
-                View
-              </Button>
-              <Button
-                className="bg-violet-500 hover:bg-violet-600 text-white"
-                onClick={() => {
-                  setSelectedTicket(ticket);
-                  setEditMode(true);
-                }}
-              >
                 <PencilIcon className="w-4 h-4 mr-1" />
-                Edit
+                Action Ticket
               </Button>
             </div>
           </motion.div>
@@ -157,19 +169,15 @@ const SupportTickets: React.FC = () => {
       </div>
 
       <AnimatePresence>
-        {selectedTicket && !editMode && (
-          <ViewTicketModal
-            open={true}
-            ticket={selectedTicket}
-            onClose={() => setSelectedTicket(null)}
-          />
-        )}
-        {selectedTicket && editMode && (
-          <EditTicketModal
+        {selectedTicket && (
+          <TicketActionModal
             ticket={selectedTicket}
             onClose={() => {
               setSelectedTicket(null);
-              fetchTickets(); // 🔄 refresh list after editing
+              setEditMode(false);
+            }}
+            onUpdate={() => {
+              fetchTickets(); // 🔄 refresh list after updating
             }}
           />
         )}

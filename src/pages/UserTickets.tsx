@@ -153,6 +153,13 @@ export default function TicketsPage() {
   };
 
   const handleSave = async () => {
+    // Prevent editing closed tickets
+    if (selectedTicket?.status?.toLowerCase() === 'closed') {
+      toast.error('Cannot edit closed tickets');
+      setIsEditing(false);
+      return;
+    }
+
     setEditLoading(true);
     try {
       await new Promise((res) => setTimeout(res, 1000));
@@ -169,6 +176,12 @@ export default function TicketsPage() {
   };
 
   const handlePostComment = async () => {
+    // Prevent commenting on closed tickets
+    if (selectedTicket?.status?.toLowerCase() === 'closed') {
+      toast.error('Cannot add comments to closed tickets');
+      return;
+    }
+
     if (!commentInput.trim()) return;
     setCommentLoading(true);
     const newComment: CommentType = {
@@ -422,25 +435,34 @@ export default function TicketsPage() {
                 ))}
               </div>
 
-              <div className="mt-4 flex items-center gap-2">
-                <input
-                  value={commentInput}
-                  onChange={(e) => setCommentInput(e.target.value)}
-                  placeholder="Write a comment..."
-                  className="flex-1 px-4 py-2 rounded-full border border-gray-300 bg-white text-sm focus:ring-2 focus:ring-blue-400 shadow-inner"
-                />
-                <button
-                  onClick={handlePostComment}
-                  disabled={commentLoading}
-                  className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-full shadow transition"
-                >
-                  {commentLoading ? (
-                    <Loader className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <PaperAirplaneIcon className="w-4 h-4" />
-                  )}
-                </button>
-              </div>
+              {selectedTicket?.status?.toLowerCase() === 'closed' ? (
+                <div className="mt-4 p-3 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
+                  <p className="text-sm text-yellow-800 dark:text-yellow-300 flex items-center gap-2">
+                    <CheckCircle className="w-4 h-4" />
+                    This ticket is closed. Comments are disabled.
+                  </p>
+                </div>
+              ) : (
+                <div className="mt-4 flex items-center gap-2">
+                  <input
+                    value={commentInput}
+                    onChange={(e) => setCommentInput(e.target.value)}
+                    placeholder="Write a comment..."
+                    className="flex-1 px-4 py-2 rounded-full border border-gray-300 bg-white text-sm focus:ring-2 focus:ring-blue-400 shadow-inner"
+                  />
+                  <button
+                    onClick={handlePostComment}
+                    disabled={commentLoading}
+                    className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-full shadow transition"
+                  >
+                    {commentLoading ? (
+                      <Loader className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <PaperAirplaneIcon className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+              )}
             </div>
 
           </Dialog.Panel>

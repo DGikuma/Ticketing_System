@@ -10,17 +10,20 @@ import {
   Menu,
   X,
   Expand,
-  Minimize
+  Minimize,
+  PanelLeft
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { Tooltip } from "react-tooltip";
+import clsx from "clsx";
+import { useSidebar } from "@/context/SidebarContext";
 
 export default function UserLayout() {
+  const { sidebarCollapsed, toggleSidebar } = useSidebar();
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem("theme") === "dark");
   const [showDropdown, setShowDropdown] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false); // works for desktop and mobile
   const [sidebarHovered, setSidebarHovered] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -63,12 +66,7 @@ export default function UserLayout() {
     }
   };
 
-  // Auto-collapse on mobile whenever drawer opens
-  useEffect(() => {
-    if (isMobileMenuOpen && isMobile) {
-      setSidebarCollapsed(true);
-    }
-  }, [isMobileMenuOpen, isMobile]);
+  // Note: Mobile sidebar behavior is handled separately via isMobileMenuOpen
 
   const collapsed = sidebarCollapsed && !sidebarHovered;
 
@@ -118,11 +116,17 @@ export default function UserLayout() {
               <button
                 onClick={() => {
                   if (isMobile) setIsMobileMenuOpen(false);
-                  else setSidebarCollapsed((prev) => !prev);
+                  else toggleSidebar();
                 }}
-                className="p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700 transition"
+                className={clsx(
+                  "p-2 rounded-xl shadow hover:scale-105 transition-transform duration-200",
+                  "bg-gradient-to-r from-indigo-500 to-purple-600 text-white",
+                  "dark:from-indigo-600 dark:to-purple-700",
+                  collapsed && "ml-auto"
+                )}
+                title={sidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
               >
-                {isMobile ? <X size={20} /> : <Menu size={20} />}
+                {isMobile ? <X size={20} /> : <PanelLeft size={20} />}
               </button>
             </div>
 
@@ -166,7 +170,7 @@ export default function UserLayout() {
       <main
         className={`flex-1 transition-all duration-300
           ${!isMobile ? (collapsed ? "ml-20" : "ml-64") : "ml-0"}
-          p-6 relative w-full`}
+          p-6 relative w-full bg-gray-50 dark:bg-gray-900`}
       >
         {/* Top bar */}
         <div className="flex justify-between items-center mb-6">
@@ -216,8 +220,16 @@ export default function UserLayout() {
             </div>
 
             {/* Profile dropdown */}
-            <button onClick={() => setShowDropdown((prev) => !prev)}>
+            <button 
+              onClick={() => setShowDropdown((prev) => !prev)}
+              className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+            >
               <UserCircle size={28} />
+              <div className="hidden md:block text-left">
+                <div className="text-sm font-medium text-gray-800 dark:text-gray-200">
+                  {user?.name || user?.email || 'User'}
+                </div>
+              </div>
             </button>
 
             <AnimatePresence>
@@ -228,8 +240,13 @@ export default function UserLayout() {
                   exit={{ opacity: 0, y: -6 }}
                   className="absolute right-0 top-12 w-52 bg-white dark:bg-gray-800 rounded shadow-lg z-50"
                 >
-                  <div className="px-4 py-2 text-sm border-b dark:border-gray-700">
-                    {user?.email}
+                  <div className="px-4 py-3 border-b dark:border-gray-700">
+                    <div className="text-sm font-medium text-gray-800 dark:text-gray-200">
+                      {user?.name || 'User'}
+                    </div>
+                    <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                      {user?.email}
+                    </div>
                   </div>
                   <button
                     onClick={() => setShowLogoutConfirm(true)}

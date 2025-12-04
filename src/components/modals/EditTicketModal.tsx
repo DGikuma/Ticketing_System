@@ -17,28 +17,40 @@ interface FilePreview {
 interface Props {
   ticket: {
     id: string;
-    title: string;
+    title?: string;
+    subject?: string;
     status: string;
-    createdAt: string;
+    createdAt?: string;
+    created_at?: string;
     description: string;
-    priority?: 'Low' | 'Medium' | 'High';
+    priority?: 'Low' | 'Medium' | 'High' | string;
     assignedTo?: string;
+    assigned_to?: string;
+    assigned_to_name?: string;
     dueDate?: string;
   };
   onClose: () => void;
 }
 
 const EditTicketModal: React.FC<Props> = ({ ticket, onClose }) => {
-  const [title, setTitle] = useState(ticket.title);
+  const [title, setTitle] = useState(ticket.title || ticket.subject || '');
   const [description, setDescription] = useState(ticket.description);
-  const [status, setStatus] = useState(ticket.status);
+  // Normalize status: map frontend display values to backend values
+  const normalizeStatusForDisplay = (status: string) => {
+    if (status === 'open' || status === 'Open') return 'Open';
+    if (status === 'in_progress' || status === 'in-progress' || status === 'Pending' || status === 'In Progress') return 'In Progress';
+    if (status === 'closed' || status === 'Closed') return 'Closed';
+    return status;
+  };
+  const [status, setStatus] = useState(normalizeStatusForDisplay(ticket.status));
   const [priority, setPriority] = useState(ticket.priority || 'Medium');
-  const [assignedTo, setAssignedTo] = useState(ticket.assignedTo || '');
+  const [assignedTo, setAssignedTo] = useState(ticket.assignedTo || ticket.assigned_to_name || ticket.assigned_to || '');
   const [dueDate, setDueDate] = useState<Date | null>(ticket.dueDate ? new Date(ticket.dueDate) : null);
   const [files, setFiles] = useState<FilePreview[]>([]);
   const [comments, setComments] = useState<string[]>([]);
   const [newComment, setNewComment] = useState('');
   const [openSection, setOpenSection] = useState<'attachments' | 'duedate' | 'comments' | null>(null);
+  const [loading, setLoading] = useState(false);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const uploadedFiles = e.target.files;
@@ -66,9 +78,63 @@ const EditTicketModal: React.FC<Props> = ({ ticket, onClose }) => {
     toast.success('Comment added');
   };
 
-  const handleSubmit = () => {
-    toast.success('Ticket updated successfully!');
-    onClose();
+  const handleSubmit = async () => {
+    setLoading(true);
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        toast.error('Authentication required');
+        return;
+      }
+
+      // Map frontend status values to backend values
+      const statusMap: Record<string, string> = {
+        'Open': 'open',
+        'In Progress': 'in_progress',
+        'Closed': 'closed',
+      };
+
+      const backendStatus = statusMap[status] || status.toLowerCase();
+
+      // Prepare update payload
+      const updateData: any = {
+        subject: title,
+        description: description,
+        status: backendStatus,
+        priority: priority.toLowerCase(),
+      };
+
+      // Call the API to update the ticket
+      const res = await fetch(`/api/assigned/${ticket.id}`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+      });
+
+      if (res.status === 401) {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        window.location.href = '/';
+        return;
+      }
+
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Failed to update ticket');
+      }
+
+      const updatedTicket = await res.json();
+      toast.success('Ticket updated successfully!');
+      onClose();
+    } catch (error: any) {
+      console.error('Error updating ticket:', error);
+      toast.error(error.message || 'Failed to update ticket');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -111,7 +177,7 @@ const EditTicketModal: React.FC<Props> = ({ ticket, onClose }) => {
             >
               <option value="Open">Open</option>
               <option value="In Progress">In Progress</option>
-              <option value="Resolved">Resolved</option>
+              <option value="Closed">Closed</option>
             </select>
 
             <select
@@ -225,8 +291,12 @@ const EditTicketModal: React.FC<Props> = ({ ticket, onClose }) => {
             )}
           </div>
 
-          <Button onClick={handleSubmit} className="w-full mt-4">
-            Save Changes
+          <Button 
+            onClick={handleSubmit} 
+            className="w-full mt-4"
+            disabled={loading}
+          >
+            {loading ? 'Saving...' : 'Save Changes'}
           </Button>
         </div>
       </motion.div>

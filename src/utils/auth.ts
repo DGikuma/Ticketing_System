@@ -4,7 +4,7 @@ interface DecodedUser {
   id: number;
   name: string;
   email: string;
-  role: 'admin' | 'agent' | 'user';
+  role: 'admin' | 'agent' | 'support' | 'user';
   exp: number;
 }
 

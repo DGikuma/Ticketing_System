@@ -1,12 +1,13 @@
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
 import {
-  LayoutDashboard, Users, Ticket, Bell, Lock, Sun, Moon, UserCircle, Menu, FileText, Maximize2, Minimize2, ChevronsLeft, ChevronsRight
+  LayoutDashboard, Users, Ticket, Bell, Lock, Sun, Moon, UserCircle, Menu, FileText, Maximize2, Minimize2, PanelLeft
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-toastify';
 import clsx from 'clsx';
 import socket from '@/utils/socket';
+import { useSidebar } from '@/context/SidebarContext';
 import {
   Tooltip,
   TooltipTrigger,
@@ -27,6 +28,7 @@ const notificationTypeStyles = {
 };
 
 export default function AdminLayout() {
+  const { sidebarCollapsed, toggleSidebar } = useSidebar();
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('theme') === 'dark');
@@ -35,7 +37,6 @@ export default function AdminLayout() {
   const [showUserDropdown, setShowUserDropdown] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileCollapsed, setMobileCollapsed] = useState(true); // Mobile-specific collapsed state
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [hoverExpand, setHoverExpand] = useState(false);
@@ -167,10 +168,6 @@ export default function AdminLayout() {
     }
   };
 
-  const toggleSidebar = () => {
-    setSidebarCollapsed((prev) => !prev);
-  };
-
   return (
     <div className="flex min-h-screen bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-white">
       {/* DESKTOP SIDEBAR */}
@@ -182,20 +179,24 @@ export default function AdminLayout() {
           (sidebarCollapsed && !hoverExpand) ? "w-20" : "w-64"
         )}
       >
-        {/* Collapse Button */}
-        <button
-          onClick={toggleSidebar}
-          className={clsx(
-            "mb-6 p-2 rounded-xl shadow hover:scale-105 transition-transform duration-200",
-            sidebarCollapsed
-              ? "bg-gradient-to-r from-indigo-400 to-purple-500 text-white"
-              : "bg-gradient-to-r from-indigo-500 to-purple-600 text-white",
-            "dark:from-indigo-600 dark:to-purple-700"
-          )}
-          title={sidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
-        >
-          {sidebarCollapsed ? <ChevronsRight size={20} /> : <ChevronsLeft size={20} />}
-        </button>
+        {/* Sidebar Header with Toggle Button */}
+        <div className="flex justify-between items-center mb-6">
+          {!(sidebarCollapsed && !hoverExpand) && <h2 className="text-2xl font-bold tracking-tight">Admin Panel</h2>}
+          <button
+            onClick={toggleSidebar}
+            className={clsx(
+              "p-2 rounded-xl shadow hover:scale-105 transition-transform duration-200",
+              sidebarCollapsed
+                ? "bg-gradient-to-r from-indigo-400 to-purple-500 text-white"
+                : "bg-gradient-to-r from-indigo-500 to-purple-600 text-white",
+              "dark:from-indigo-600 dark:to-purple-700",
+              (sidebarCollapsed && !hoverExpand) && "ml-auto"
+            )}
+            title={sidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+          >
+            <PanelLeft size={20} />
+          </button>
+        </div>
 
         <SidebarContent
           unreadCount={unreadCount}
@@ -236,7 +237,7 @@ export default function AdminLayout() {
       </AnimatePresence>
 
       {/* MAIN CONTENT */}
-      <main className={clsx("flex-1 p-6 transition-all", (sidebarCollapsed && !hoverExpand) ? "md:ml-20" : "md:ml-64")}>
+      <main className={clsx("flex-1 p-6 transition-all bg-gray-50 dark:bg-gray-900", (sidebarCollapsed && !hoverExpand) ? "md:ml-20" : "md:ml-64")}>
         <div className="flex justify-between items-center mb-6">
           <div className="flex items-center gap-4">
             <button className="md:hidden" onClick={() => setShowMobileMenu(true)}>
@@ -366,8 +367,16 @@ export default function AdminLayout() {
 
             {/* User Dropdown */}
             <div className="relative">
-              <button onClick={() => setShowUserDropdown((prev) => !prev)}>
+              <button 
+                onClick={() => setShowUserDropdown((prev) => !prev)}
+                className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+              >
                 <UserCircle size={28} />
+                <div className="hidden md:block text-left">
+                  <div className="text-sm font-medium text-gray-800 dark:text-gray-200">
+                    {user?.name || user?.email || 'User'}
+                  </div>
+                </div>
               </button>
               <AnimatePresence>
                 {showUserDropdown && (
@@ -378,8 +387,13 @@ export default function AdminLayout() {
                     transition={{ duration: 0.2 }}
                     className="absolute right-0 top-12 w-52 bg-white dark:bg-gray-800 rounded shadow-lg z-50"
                   >
-                    <div className="px-4 py-2 text-sm border-b dark:border-gray-700">
-                      {user?.email}
+                    <div className="px-4 py-3 border-b dark:border-gray-700">
+                      <div className="text-sm font-medium text-gray-800 dark:text-gray-200">
+                        {user?.name || 'User'}
+                      </div>
+                      <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                        {user?.email}
+                      </div>
                     </div>
                     <button
                       onClick={() => setShowLogoutConfirm(true)}
@@ -439,7 +453,6 @@ export default function AdminLayout() {
 function SidebarContent({ unreadCount, currentPath, collapsed }: { unreadCount: number; currentPath: string; collapsed?: boolean }) {
   return (
     <>
-      {!collapsed && <h2 className="text-2xl font-bold tracking-tight mb-4">Admin Panel</h2>}
       <nav className="space-y-2">
         <SidebarLink icon={<LayoutDashboard className="text-indigo-500" />} label="Dashboard" href="/admin/dashboard" currentPath={currentPath} collapsed={collapsed} />
         <SidebarLink icon={<Users className="text-green-500" />} label="Agent Management" href="/admin/agents" currentPath={currentPath} collapsed={collapsed} />

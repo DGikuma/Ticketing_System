@@ -6,13 +6,15 @@ import 'react-toastify/dist/ReactToastify.css';
 
 import App from "./App.tsx";
 import { Provider } from "./provider.tsx";
+import { SidebarProvider } from "./context/SidebarContext.tsx";
 import "@/styles/globals.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <BrowserRouter>
       <Provider>
-        <App />
+        <SidebarProvider>
+          <App />
           <ToastContainer
                 position="top-right"
                 autoClose={5000} // default duration
@@ -23,6 +25,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                 theme="dark" // or "light"
                 draggable
               />
+        </SidebarProvider>
       </Provider>
     </BrowserRouter>
   </React.StrictMode>,

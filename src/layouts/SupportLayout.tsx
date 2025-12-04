@@ -9,38 +9,43 @@ import {
   Sun,
   UserCircle,
   Menu,
-  ChevronLeft,
-  ChevronRight,
   Maximize2,
-  Minimize2
+  Minimize2,
+  PanelLeft
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { io } from 'socket.io-client';
 import { toast } from 'react-toastify';
 import { Tooltip } from 'react-tooltip';
+import clsx from 'clsx';
+import { useSidebar } from '@/context/SidebarContext';
 
 const socket = io('http://localhost:4000', { autoConnect: false });
 
 export default function SupportLayout() {
+  const { sidebarCollapsed, toggleSidebar } = useSidebar();
   const [unreadCount, setUnreadCount] = useState(0);
   const [showDropdown, setShowDropdown] = useState(false);
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('theme') === 'dark');
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false); // Desktop collapse
   const [mobileCollapsed, setMobileCollapsed] = useState(true); // Mobile mini sidebar by default
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false); // Mobile open/close
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [hoverExpand, setHoverExpand] = useState(false);
 
   const nav = useNavigate();
   const token = localStorage.getItem('token');
   const user = JSON.parse(localStorage.getItem('user') || '{}');
 
   useEffect(() => {
-    if (!token) return nav('/');
-    fetchUnreadCount();
-    const interval = setInterval(fetchUnreadCount, 15000);
-    return () => clearInterval(interval);
-  }, []);
+    // ProtectedRoute handles authentication, so we don't need to redirect here
+    // Just fetch unread count if token exists
+    if (token) {
+      fetchUnreadCount();
+      const interval = setInterval(fetchUnreadCount, 15000);
+      return () => clearInterval(interval);
+    }
+  }, [token]);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
@@ -112,65 +117,54 @@ export default function SupportLayout() {
     <div className="flex min-h-screen bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-white">
       {/* DESKTOP SIDEBAR */}
       <aside
-        onMouseEnter={() => sidebarCollapsed && setSidebarCollapsed(false)}
-        onMouseLeave={() => !sidebarCollapsed && setSidebarCollapsed(true)}
-        className={`hidden md:flex fixed inset-y-0 left-0 z-40 transition-all bg-white dark:bg-gray-800 shadow-md
-        ${sidebarCollapsed ? 'w-20' : 'w-64'}`}
+        onMouseEnter={() => sidebarCollapsed && setHoverExpand(true)}
+        onMouseLeave={() => setHoverExpand(false)}
+        className={`hidden md:flex flex-col p-4 bg-white dark:bg-gray-800 shadow-md fixed inset-y-0 left-0 z-40 transition-all duration-300
+        ${(sidebarCollapsed && !hoverExpand) ? 'w-20' : 'w-64'}`}
       >
-        <div className="p-4 space-y-6">
-          {!sidebarCollapsed && <h2 className="text-2xl font-bold">Support Panel</h2>}
-          <nav className="space-y-2">
-            <SidebarLink
-              icon={<LayoutDashboard />}
-              label="Dashboard"
-              href="/support"
-              colorClass="text-blue-600"
-              collapsed={sidebarCollapsed}
-            />
-            <SidebarLink
-              icon={<Ticket />}
-              label="Assigned Tickets"
-              href="/support/tickets"
-              colorClass="text-green-500"
-              collapsed={sidebarCollapsed}
-            />
-            <SidebarLink
-              icon={<Bell />}
-              label="Notifications"
-              href="/support/notifications"
-              badge={unreadCount}
-              colorClass="text-red-500"
-              collapsed={sidebarCollapsed}
-            />
-          </nav>
-
-          {/* Desktop collapse button with hover label */}
-          <motion.div
-            className="relative mt-6 flex items-center justify-center"
+        {/* Sidebar Header with Toggle Button */}
+        <div className="flex justify-between items-center mb-6">
+          {!(sidebarCollapsed && !hoverExpand) && <h2 className="text-2xl font-bold">Support Panel</h2>}
+          <motion.button
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={toggleSidebar}
+            className={clsx(
+              "p-2 rounded-xl shadow hover:scale-105 transition-transform duration-200",
+              "bg-gradient-to-r from-blue-500 to-purple-600 text-white",
+              "dark:from-blue-600 dark:to-purple-700",
+              (sidebarCollapsed && !hoverExpand) && "ml-auto"
+            )}
+            title={sidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
           >
-            <motion.button
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-              className="flex items-center justify-center w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-purple-500 text-white shadow-lg hover:shadow-xl transition-all"
-            >
-              {sidebarCollapsed ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
-            </motion.button>
-
-            <AnimatePresence>
-              {sidebarCollapsed && (
-                <motion.div
-                  initial={{ opacity: 0, x: -10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -10 }}
-                  className="absolute left-12 top-0 h-10 flex items-center bg-white dark:bg-gray-800 text-gray-800 dark:text-white px-3 rounded-lg shadow-lg whitespace-nowrap"
-                >
-                  Expand Sidebar
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </motion.div>
+            <PanelLeft size={20} />
+          </motion.button>
         </div>
+
+        <nav className="space-y-2">
+          <SidebarLink
+            icon={<LayoutDashboard />}
+            label="Dashboard"
+            href="/support"
+            colorClass="text-blue-600"
+            collapsed={sidebarCollapsed && !hoverExpand}
+          />
+          <SidebarLink
+            icon={<Ticket />}
+            label="Assigned Tickets"
+            href="/support/tickets"
+            colorClass="text-green-500"
+            collapsed={sidebarCollapsed && !hoverExpand}
+          />
+          <SidebarLink
+            icon={<Bell />}
+            label="Notifications"
+            href="/support/notifications"
+            badge={unreadCount}
+            colorClass="text-red-500"
+            collapsed={sidebarCollapsed && !hoverExpand}
+          />
+        </nav>
       </aside>
 
       {/* MOBILE SIDEBAR */}
@@ -202,7 +196,7 @@ export default function SupportLayout() {
                 className="flex items-center justify-center w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-purple-500 text-white shadow-lg hover:shadow-xl transition-all"
                 title={mobileCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
               >
-                {mobileCollapsed ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
+                <PanelLeft size={20} />
               </motion.button>
             </div>
 
@@ -235,7 +229,7 @@ export default function SupportLayout() {
       </AnimatePresence>
 
       {/* MAIN CONTENT */}
-      <main className={`flex-1 transition-all ${sidebarCollapsed ? 'md:ml-20' : 'md:ml-64'} p-6 relative w-full`}>
+      <main className={`flex-1 transition-all ${(sidebarCollapsed && !hoverExpand) ? 'md:ml-20' : 'md:ml-64'} p-6 relative w-full bg-gray-50 dark:bg-gray-900`}>
         {/* Top bar */}
         <div className="flex justify-between items-center mb-6">
           <div className="flex items-center gap-2">
@@ -279,8 +273,16 @@ export default function SupportLayout() {
             </motion.button>
 
             {/* User dropdown */}
-            <button onClick={() => setShowDropdown(prev => !prev)}>
+            <button 
+              onClick={() => setShowDropdown(prev => !prev)}
+              className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+            >
               <UserCircle size={28} />
+              <div className="hidden md:block text-left">
+                <div className="text-sm font-medium text-gray-800 dark:text-gray-200">
+                  {user?.name || user?.email || 'User'}
+                </div>
+              </div>
             </button>
 
             <AnimatePresence>
@@ -291,7 +293,14 @@ export default function SupportLayout() {
                   exit={{ opacity: 0, y: -6 }}
                   className="absolute right-0 top-12 w-52 bg-white dark:bg-gray-800 rounded shadow-lg z-50"
                 >
-                  <div className="px-4 py-2 text-sm border-b dark:border-gray-700">{user?.email}</div>
+                  <div className="px-4 py-3 border-b dark:border-gray-700">
+                    <div className="text-sm font-medium text-gray-800 dark:text-gray-200">
+                      {user?.name || 'User'}
+                    </div>
+                    <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                      {user?.email}
+                    </div>
+                  </div>
                   <button
                     onClick={() => setShowLogoutConfirm(true)}
                     className="w-full flex items-center gap-2 px-4 py-2 text-red-600 hover:bg-red-100 dark:hover:bg-red-900"

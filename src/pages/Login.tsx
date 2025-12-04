@@ -14,7 +14,7 @@ interface DecodedUser {
   id: number;
   name: string;
   email: string;
-  role: 'admin' | 'agent' | 'user';
+  role: 'admin' | 'agent' | 'support' | 'user';
   exp: number;
 }
 
@@ -63,9 +63,17 @@ export default function Login() {
   }, []);
 
   const redirectByRole = (role: string) => {
-    if (role === 'admin') nav('/admin');
-    else if (role === 'agent') nav('/support');
-    else nav('/dashboard');
+    console.log('🔄 Redirecting by role:', role);
+    if (role === 'admin') {
+      console.log('➡️ Redirecting to /admin');
+      nav('/admin', { replace: true });
+    } else if (role === 'agent' || role === 'support') {
+      console.log('➡️ Redirecting to /support');
+      nav('/support', { replace: true });
+    } else {
+      console.log('➡️ Redirecting to /dashboard');
+      nav('/dashboard', { replace: true });
+    }
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -102,8 +110,13 @@ export default function Login() {
         
         if (data.token) {
           localStorage.setItem('token', data.token);
+          // Store user data if provided
+          if (data.user) {
+            localStorage.setItem('user', JSON.stringify(data.user));
+          }
           toast.success('Login successful!');
           const decoded = jwtDecode<DecodedUser>(data.token);
+          console.log('🔍 Decoded role:', decoded.role, 'Full decoded:', decoded);
           redirectByRole(decoded.role);
         } else {
           toast.error('Login failed. Please try again.');

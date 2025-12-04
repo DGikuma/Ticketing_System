@@ -183,18 +183,22 @@ export default function Notifications() {
         )}
       </div>
       <Tabs defaultValue={activeTab} value={activeTab} onValueChange={(v: any) => setActiveTab(v)} className="w-full">
-        <TabsList className="bg-gray-100 dark:bg-gray-800 rounded-lg">
+        <TabsList className="mb-6">
           <TabsTrigger
             value="unread"
-            className={activeTab === "unread" ? "bg-blue-600 text-white" : ""}
+            className={activeTab === "unread" ? "bg-gradient-to-r from-blue-500 via-indigo-500 to-blue-600 shadow-lg" : ""}
           >
-            Unread <Badge className="ml-2">{unread.length}</Badge>
+            <span className="mr-2">🔔</span>
+            Unread 
+            <Badge className="ml-2 bg-white/20 text-white border-white/30">{unread.length}</Badge>
           </TabsTrigger>
           <TabsTrigger
             value="read"
-            className={activeTab === "read" ? "bg-green-600 text-white" : ""}
+            className={activeTab === "read" ? "bg-gradient-to-r from-emerald-500 via-green-500 to-emerald-600 shadow-lg" : ""}
           >
-            Read <Badge className="ml-2">{read.length}</Badge>
+            <span className="mr-2">✅</span>
+            Read 
+            <Badge className="ml-2 bg-white/20 text-white border-white/30">{read.length}</Badge>
           </TabsTrigger>
         </TabsList>
 
